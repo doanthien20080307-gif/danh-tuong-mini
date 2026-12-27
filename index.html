@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Danh Tướng 3Q Chibi — Gacha, Trang Bị &amp; Vũ Khí</title>
+  <title>Danh Tướng 3Q Chibi — Gacha, 6 Ô &amp; Auto-Battle</title>
   <style>
     :root {
       --bg: #0f131a; --panel: #18202c; --card: #222d3d; --text: #eef3f8; --muted: #9fb0c3;
@@ -11,7 +11,7 @@
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
-    .wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 16px; }
+    .wrap { max-width: 1220px; margin: 0 auto; display: grid; gap: 16px; }
     .topbar, .gacha-box, .panel { background: var(--panel); border-radius: 12px; padding: 16px; }
     .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 14px 18px; }
     .resources { display: flex; gap: 12px; flex-wrap: wrap; font-weight: 600; align-items: center; }
@@ -29,14 +29,15 @@
     .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
     .grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 16px; }
     @media (max-width: 940px) { .grid { grid-template-columns: 1fr; } }
-    .roster, .gear-slots, .bag { display: grid; gap: 10px; }
+    .roster, .gear-slots, .bag, .team6 { display: grid; gap: 10px; }
     .roster { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); }
+    .team6 { grid-template-columns: repeat(3, 1fr); }
     .gear-slots { grid-template-columns: repeat(2, 1fr); }
     .bag { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); max-height: 260px; overflow: auto; }
     .card { background: var(--card); border-radius: 10px; padding: 10px; border: 2px solid #475569; cursor: pointer; }
     .card.weapon-box { border-color: var(--cyan); background: #19293b; }
     .card.active { outline: 2px solid var(--cyan); }
-    .avatar { width: 100%; height: 96px; object-fit: cover; border-radius: 8px; background: #0f172a; margin-bottom: 6px; display: block; }
+    .avatar { width: 100%; height: 92px; object-fit: cover; border-radius: 8px; background: #0f172a; margin-bottom: 6px; display: block; }
     .avatar-sm { width: 42px; height: 42px; object-fit: cover; border-radius: 6px; background: #0f172a; }
     .hero-head { display: flex; gap: 12px; align-items: center; }
     .hero-head img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; background: #0f172a; }
@@ -49,14 +50,15 @@
     .muted { color: var(--muted); font-size: 12.5px; }
     .set-ok { color: var(--ok); font-weight: 700; }
     .perk-on { color: var(--gold); font-weight: 700; }
+    .battle-log { background: #0b0f15; border: 1px solid #334155; border-radius: 8px; padding: 10px; max-height: 180px; overflow: auto; font-size: 13px; line-height: 1.5; margin-top: 10px; }
   </style>
 </head>
 <body>
 <div class="wrap">
   <div class="topbar">
     <div>
-      <strong>Danh Tướng 3Q Chibi — Trang Bị &amp; Vũ Khí Thần Binh</strong>
-      <div class="muted" id="pityText">Pity SSR: 0 / 50</div>
+      <strong>Danh Tướng 3Q Chibi — Gacha, 6 Ô &amp; Auto-Battle</strong>
+      <div class="muted" id="pityText">Pity SSR: 0 / 50 • Ải: <span id="stageNum">1</span></div>
     </div>
     <div class="resources">
       <span>Vé: <span id="tickets">28</span></span>
@@ -76,4 +78,259 @@
     <div class="actions">
       <button id="pull1Btn" onclick="pullGacha(1)">Quay Tướng x1</button>
       <button id="pull10Btn" onclick="pullGacha(10)">Quay Tướng x10</button>
-      <button
+      <button class="secondary" onclick="rollGearBox()">Mở Rương Giáp (-2 Vé)</button>
+      <button class="secondary" onclick="rollWeaponBox()">Rút Vũ Khí (-3 Vé)</button>
+      <div class="muted" id="log">Sẵn sàng chiêu mộ tướng, giáp &amp; vũ khí!</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <div>
+        <h3 style="margin:0">Đội Hình 6 Ô &amp; Đấu Tự Động</h3>
+        <div class="muted" id="teamPowerText">Tổng lực chiến đội: 0</div>
+      </div>
+      <div class="btns">
+        <button class="small secondary" onclick="autoFillTeam()">Xếp Nhanh 6 Tướng</button>
+        <button onclick="runAutoBattle()">Đánh Ải Auto</button>
+      </div>
+    </div>
+    <div class="team6" id="team6" style="margin-top:10px"></div>
+    <div class="battle-log" id="battleLog">Chọn tướng ở Kho Tướng rồi bấm ô 1–6 để xếp đội, sau đó bấm "Đánh Ải Auto".</div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h3>Kho Tướng</h3>
+      <div class="roster" id="roster"></div>
+    </div>
+    <div class="panel" id="detailPanel"></div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h3>Rương Giáp (4 Món)</h3>
+      <div class="bag" id="gearBag"></div>
+    </div>
+    <div class="panel">
+      <h3>Kho Vũ Khí Thần Binh</h3>
+      <div class="bag" id="weaponBag"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SLOTS = { helm: "Nón", armor: "Áo giáp", gloves: "Tay", boots: "Chân" };
+const TIER_MULT = { R: 1, SR: 1.45, SSR: 2.0 };
+const HERO_POOL = [
+  { id: "qv", name: "Quan Vũ Điếu Cày", rarity: "SSR", atk: 140, hp: 900, def: 75, spd: 105, setTag: "Khói Lửa", skill: "Thần Khói Độc Long", img: "assets/heroes/qv.png" },
+  { id: "lb", name: "Lã Bố Chổi Lông Gà", rarity: "SSR", atk: 155, hp: 820, def: 70, spd: 118, setTag: "Phá Phách", skill: "Quét Sạch Sân Đấu", img: "assets/heroes/lb.png" },
+  { id: "zp", name: "Trương Phi Chảo Gang", rarity: "SR", atk: 110, hp: 780, def: 85, spd: 95, setTag: "Quán Nhậu", skill: "Sư Tử Hà Đông", img: "assets/heroes/zp.png" },
+  { id: "gcl", name: "Gia Cát Loa Kẹo Kéo", rarity: "SR", atk: 118, hp: 650, def: 65, spd: 112, setTag: "Khói Lửa", skill: "Âm Thanh Hủy Diệt", img: "assets/heroes/gcl.png" },
+  { id: "zv", name: "Triệu Vân Shipper", rarity: "R", atk: 88, hp: 560, def: 55, spd: 125, setTag: "Giao Nhanh", skill: "Giao Hàng 7 Lượt", img: "assets/heroes/zv.png" }
+];
+const GEAR_POOL = [
+  { slot: "helm", name: "Nón Lá Khảm Ngọc", tier: "SR", stat: "hp", base: 140, setTag: "Khói Lửa" },
+  { slot: "armor", name: "Giáp Long Lân", tier: "SSR", stat: "def", base: 45, setTag: "Khói Lửa" },
+  { slot: "gloves", name: "Găng Bắt Gió", tier: "R", stat: "atk", base: 24, setTag: "Giao Nhanh" },
+  { slot: "boots", name: "Dép Tổ Ong Thần", tier: "SR", stat: "spd", base: 14, setTag: "Quán Nhậu" },
+  { slot: "helm", name: "Mũ Bảo Hiểm Rồng", tier: "SSR", stat: "hp", base: 180, setTag: "Phá Phách" },
+  { slot: "armor", name: "Áo Ba Lỗ Thần Lực", tier: "R", stat: "def", base: 28, setTag: "Quán Nhậu" },
+  { slot: "gloves", name: "Bao Tay Rửa Chén", tier: "SR", stat: "atk", base: 34, setTag: "Quán Nhậu" },
+  { slot: "boots", name: "Giày Wave Chiến", tier: "SSR", stat: "spd", base: 20, setTag: "Giao Nhanh" }
+];
+const WEAPON_POOL = [
+  { id: "w_qv", ownerId: "qv", name: "Điếu Cày Rồng Vàng", tier: "SSR", atk: 95, perk: "Nộ gây thêm Say Khói (-15% Công địch)" },
+  { id: "w_lb", ownerId: "lb", name: "Chổi Lông Gà Phượng Hoàng", tier: "SSR", atk: 105, perk: "Nộ quét thêm +25% Bạo kích" },
+  { id: "w_zp", ownerId: "zp", name: "Chảo Gang Chống Dính Thần", tier: "SR", atk: 70, perk: "Nộ kèm Choáng 1 nhịp" },
+  { id: "w_gcl", ownerId: "gcl", name: "Loa Kẹo Kéo Công Suất Lớn", tier: "SR", atk: 74, perk: "Nộ giảm 15 Nộ mục tiêu" },
+  { id: "w_zv", ownerId: "zv", name: "Sào Phơi Đồ Siêu Tốc", tier: "R", atk: 52, perk: "Đòn đầu tiên +30% sát thương" }
+];
+
+const STORAGE_KEY = "dt3q_gear_weapon_v2";
+let state = loadState();
+let selectedHeroId = Object.keys(state.owned)[0] || null;
+let busy = false;
+
+function fallbackAvatar(name) {
+  const txt = encodeURIComponent(name.slice(0, 2).toUpperCase());
+  return `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120"><rect width="100%25" height="100%25" fill="%231e293b"/><text x="50%25" y="55%25" dominant-baseline="middle" text-anchor="middle" fill="%23facc15" font-size="36" font-family="sans-serif">${txt}</text></svg>`;
+}
+function defaultState() {
+  return { tickets: 28, expItem: 150, breakStone: 30, silver: 800, ore: 120, pity: 0, stage: 1, owned: {}, team: [null,null,null,null,null,null], gearBag: [], weaponBag: [] };
+}
+function loadState() {
+  try { return { ...defaultState(), ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") }; }
+  catch { return defaultState(); }
+}
+function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function resetSave() { localStorage.removeItem(STORAGE_KEY); state = defaultState(); selectedHeroId = null; renderAll(); }
+
+function gearStatValue(g) { return Math.round(g.base * TIER_MULT[g.tier] * (1 + 0.12 * g.plus)); }
+function weaponAtkValue(w, heroId) {
+  const base = w.atk * TIER_MULT[w.tier] * (1 + 0.15 * w.plus) * (1 + 0.22 * w.star);
+  return Math.round(base * (w.ownerId === heroId ? 1 : 0.5));
+}
+function getHeroTotal(hero, entry) {
+  const lvMult = 1 + 0.08 * (entry.level - 1);
+  const brMult = 1 + 0.25 * entry.breakStep;
+  const stMult = 1 + 0.20 * entry.star;
+  let atk = hero.atk * lvMult * brMult * stMult, hp = hero.hp * lvMult * brMult * stMult, def = hero.def * lvMult * brMult * stMult, spd = hero.spd * lvMult * brMult * stMult;
+  const setCounts = {};
+  for (const k of Object.keys(SLOTS)) {
+    const g = entry.gear[k]; if (!g) continue;
+    const val = gearStatValue(g);
+    if (g.stat === "atk") atk += val; if (g.stat === "hp") hp += val; if (g.stat === "def") def += val; if (g.stat === "spd") spd += val;
+    setCounts[g.setTag] = (setCounts[g.setTag] || 0) + 1;
+  }
+  let activeSet = null;
+  for (const [tag, cnt] of Object.entries(setCounts)) {
+    if (cnt >= 4) { activeSet = tag; atk *= 1.25; hp *= 1.25; def *= 1.25; break; }
+    if (cnt >= 2 && !activeSet) { activeSet = `${tag} (2 món)`; atk *= 1.1; hp *= 1.1; }
+  }
+  let perkActive = false;
+  if (entry.weapon) { atk += weaponAtkValue(entry.weapon, hero.id); perkActive = entry.weapon.ownerId === hero.id; }
+  return { atk: Math.round(atk), hp: Math.round(hp), def: Math.round(def), spd: Math.round(spd), power: Math.round(atk * 3 + hp * 0.35 + def * 2 + spd * 1.5 + (perkActive ? 250 : 0)), activeSet, perkActive };
+}
+
+function rollHero() {
+  state.pity += 1;
+  let rarity = "R";
+  if (state.pity >= 50) rarity = "SSR";
+  else { const r = Math.random(); if (r < 0.08) rarity = "SSR"; else if (r < 0.36) rarity = "SR"; }
+  if (rarity === "SSR") state.pity = 0;
+  const pool = HERO_POOL.filter(h => h.rarity === rarity);
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+function addHero(hero) {
+  if (!state.owned[hero.id]) {
+    state.owned[hero.id] = { level: 1, breakStep: 0, star: 0, shards: 0, gear: { helm: null, armor: null, gloves: null, boots: null }, weapon: null };
+    if (!selectedHeroId) selectedHeroId = hero.id;
+    const emptyIdx = state.team.findIndex(x => !x);
+    if (emptyIdx !== -1) state.team[emptyIdx] = hero.id;
+    return `Tân binh: ${hero.name}`;
+  }
+  const add = hero.rarity === "SSR" ? 30 : hero.rarity === "SR" ? 20 : 15;
+  state.owned[hero.id].shards += add;
+  return `Trùng ${hero.name} (+${add} mảnh)`;
+}
+function pullGacha(count) {
+  if (busy || state.tickets < count) return;
+  busy = true; state.tickets -= count;
+  const strip = Array.from({ length: 30 }, () => HERO_POOL[Math.floor(Math.random() * HERO_POOL.length)]);
+  const results = Array.from({ length: count }, rollHero);
+  const targetIdx = 24; strip[targetIdx] = results[results.length - 1];
+  const track = document.getElementById("track");
+  track.style.transition = "none"; track.style.transform = "translateX(0px)";
+  track.innerHTML = strip.map(h => `<div class="slot ${h.rarity}"><img class="avatar-sm" src="${h.img}" onerror="this.src='${fallbackAvatar(h.name)}'" alt="${h.name}" /><span class="badge">${h.rarity}</span><small>${h.name}</small></div>`).join("");
+  const msgs = results.map(addHero); saveState();
+  requestAnimationFrame(() => {
+    const x = -(targetIdx * 146 - (track.parentElement.clientWidth / 2 - 68));
+    track.style.transition = "transform 2s cubic-bezier(0.12, 0.85, 0.22, 1)";
+    track.style.transform = `translateX(${x}px)`;
+  });
+  setTimeout(() => { document.getElementById("log").textContent = msgs.slice(0, 2).join(" | "); busy = false; renderAll(); }, 2050);
+}
+function setTeamSlot(idx) {
+  if (!selectedHeroId || !state.owned[selectedHeroId]) return;
+  const prev = state.team.indexOf(selectedHeroId);
+  if (prev !== -1) state.team[prev] = null;
+  state.team[idx] = state.team[idx] === selectedHeroId ? null : selectedHeroId;
+  saveState(); renderAll();
+}
+function autoFillTeam() {
+  const ids = Object.keys(state.owned);
+  state.team = [0,1,2,3,4,5].map(i => ids[i] || null);
+  saveState(); renderAll();
+}
+function runAutoBattle() {
+  const fighters = state.team.map(id => {
+    const h = HERO_POOL.find(x => x.id === id), e = state.owned[id];
+    if (!h || !e) return null;
+    const t = getHeroTotal(h, e);
+    return { id: h.id, name: h.name, hp: t.hp, atk: t.atk, def: t.def, smoke: t.perkActive && h.id === "qv" };
+  }).filter(Boolean);
+  if (!fighters.length) { document.getElementById("battleLog").textContent = "Chưa có tướng nào trong đội hình 6 ô!"; return; }
+  let myHp = fighters.reduce((s, f) => s + f.hp, 0);
+  const scale = 1 + (state.stage - 1) * 0.25;
+  let enemyHp = Math.round(1400 * scale);
+  let enemyAtk = Math.round(135 * scale);
+  const logs = [`--- Bắt đầu Ải ${state.stage} ---`];
+  const hasSmoke = fighters.some(f => f.smoke);
+  if (hasSmoke) { enemyAtk = Math.round(enemyAtk * 0.85); logs.push("Điếu Cày Rồng Vàng kích hoạt Say Khói (-15% Công địch)!"); }
+  for (let turn = 1; turn <= 12 && myHp > 0 && enemyHp > 0; turn++) {
+    const dmg = fighters.reduce((s, f) => s + Math.max(20, Math.round(f.atk * 0.9 - scale * 15)), 0);
+    enemyHp -= dmg; logs.push(`Hiệp ${turn}: Đội bạn gây ${dmg} sát thương (Địch còn ${Math.max(0, enemyHp)} HP).`);
+    if (enemyHp <= 0) break;
+    const taken = Math.max(30, enemyAtk * 2);
+    myHp -= taken; logs.push(`Hiệp ${turn}: Địch phản công ${taken} sát thương (Đội còn ${Math.max(0, myHp)} HP).`);
+  }
+  if (enemyHp <= 0) {
+    state.stage += 1; state.tickets += 2; state.silver += 150; state.ore += 30;
+    logs.push("THẮNG! +2 Vé, +150 Bạc, +30 Tinh Thạch.");
+  } else { logs.push("THUA! Hãy nâng cấp hoặc mặc thêm Giáp/Vũ Khí rồi thử lại."); }
+  saveState(); document.getElementById("battleLog").innerHTML = logs.join("<br>"); renderAll();
+}
+function rollGearBox() { if (busy || state.tickets < 2) return; state.tickets -= 2; const tpl = GEAR_POOL[Math.floor(Math.random() * GEAR_POOL.length)]; state.gearBag.push({ uid: "g_" + Math.random().toString(36).slice(2, 9), ...tpl, plus: 0 }); document.getElementById("log").textContent = `Nhận giáp: ${tpl.name}`; saveState(); renderAll(); }
+function rollWeaponBox() { if (busy || state.tickets < 3) return; state.tickets -= 3; const tpl = WEAPON_POOL[Math.floor(Math.random() * WEAPON_POOL.length)]; state.weaponBag.push({ uid: "w_" + Math.random().toString(36).slice(2, 9), ...tpl, plus: 0, star: 0 }); document.getElementById("log").textContent = `Rút vũ khí: ${tpl.name}`; saveState(); renderAll(); }
+function equipGear(uid) { const e = state.owned[selectedHeroId]; const i = state.gearBag.findIndex(g => g.uid === uid); if (!e || i === -1) return; const item = state.gearBag.splice(i, 1)[0]; if (e.gear[item.slot]) state.gearBag.push(e.gear[item.slot]); e.gear[item.slot] = item; saveState(); renderAll(); }
+function unequipGear(slot) { const e = state.owned[selectedHeroId]; if (!e?.gear[slot]) return; state.gearBag.push(e.gear[slot]); e.gear[slot] = null; saveState(); renderAll(); }
+function enhanceEquipped(slot) { const g = state.owned[selectedHeroId]?.gear?.[slot]; const c = (g.plus + 1) * 40; if (!g || g.plus >= 10 || state.silver < c) return; state.silver -= c; g.plus += 1; saveState(); renderAll(); }
+function equipWeapon(uid) { const e = state.owned[selectedHeroId]; const i = state.weaponBag.findIndex(w => w.uid === uid); if (!e || i === -1) return; const w = state.weaponBag.splice(i, 1)[0]; if (e.weapon) state.weaponBag.push(e.weapon); e.weapon = w; saveState(); renderAll(); }
+function unequipWeapon() { const e = state.owned[selectedHeroId]; if (!e?.weapon) return; state.weaponBag.push(e.weapon); e.weapon = null; saveState(); renderAll(); }
+function enhanceWeapon() { const w = state.owned[selectedHeroId]?.weapon; const c = (w.plus + 1) * 35; if (!w || w.plus >= 10 || state.ore < c) return; state.ore -= c; w.plus += 1; saveState(); renderAll(); }
+function awakenWeapon() { const w = state.owned[selectedHeroId]?.weapon; const i = w ? state.weaponBag.findIndex(x => x.id === w.id) : -1; if (!w || w.star >= 3 || i === -1) return; state.weaponBag.splice(i, 1); w.star += 1; saveState(); renderAll(); }
+function levelUp() { const e = state.owned[selectedHeroId]; const cap = (e.breakStep + 1) * 20; if (!e || e.level >= cap || state.expItem < 15) return; state.expItem -= 15; e.level += 1; saveState(); renderAll(); }
+function breakthrough() { const e = state.owned[selectedHeroId]; const cap = (e.breakStep + 1) * 20; if (!e || e.level < cap || e.breakStep >= 3 || state.breakStone < 10) return; state.breakStone -= 10; e.breakStep += 1; saveState(); renderAll(); }
+function starUp() { const e = state.owned[selectedHeroId]; const c = (e.star + 1) * 25; if (!e || e.star >= 5 || e.shards < c) return; e.shards -= c; e.star += 1; saveState(); renderAll(); }
+
+function renderAll() {
+  ["tickets", "expItem", "breakStone", "silver", "ore"].forEach(k => document.getElementById(k).textContent = state[k]);
+  document.getElementById("pityText").textContent = `Pity SSR: ${state.pity} / 50`;
+  document.getElementById("stageNum").textContent = state.stage;
+  document.getElementById("pull1Btn").disabled = busy || state.tickets < 1;
+  document.getElementById("pull10Btn").disabled = busy || state.tickets < 10;
+
+  let totalPower = 0;
+  document.getElementById("team6").innerHTML = state.team.map((id, i) => {
+    const h = HERO_POOL.find(x => x.id === id), e = state.owned[id];
+    if (!h || !e) return `<div class="card" onclick="setTeamSlot(${i})"><strong>Ô ${i + 1}</strong><div class="muted">Trống (bấm để xếp)</div></div>`;
+    const t = getHeroTotal(h, e); totalPower += t.power;
+    return `<div class="card ${h.rarity}" onclick="setTeamSlot(${i})"><strong>Ô ${i + 1} • ${h.name}</strong><div class="muted">LC ${t.power} • Bấm để gỡ</div></div>`;
+  }).join("");
+  document.getElementById("teamPowerText").textContent = `Tổng lực chiến đội: ${totalPower}`;
+
+  const ids = Object.keys(state.owned);
+  document.getElementById("roster").innerHTML = ids.length ? ids.map(id => {
+    const h = HERO_POOL.find(x => x.id === id), e = state.owned[id], t = getHeroTotal(h, e);
+    return `<div class="card ${h.rarity} ${id === selectedHeroId ? "active" : ""}" onclick="selectedHeroId='${id}';renderAll()"><img class="avatar" src="${h.img}" onerror="this.src='${fallbackAvatar(h.name)}'" alt="${h.name}" /><span class="badge">${h.rarity}</span><div style="font-weight:700;margin-top:4px">${h.name}</div><div class="muted">Lv.${e.level} • ★${e.star} • LC ${t.power}</div></div>`;
+  }).join("") : `<p class="muted">Quay tướng để bắt đầu.</p>`;
+
+  const hero = HERO_POOL.find(x => x.id === selectedHeroId), entry = state.owned[selectedHeroId];
+  const detail = document.getElementById("detailPanel");
+  if (!hero || !entry) { detail.innerHTML = `<h3>Chi Tiết Tướng</h3><p class="muted">Chọn 1 tướng bên trái.</p>`; }
+  else {
+    const t = getHeroTotal(hero, entry), cap = (entry.breakStep + 1) * 20, starCost = (entry.star + 1) * 25, w = entry.weapon, oreCost = w ? (w.plus + 1) * 35 : 0;
+    detail.innerHTML = `
+      <div class="hero-head"><img src="${hero.img}" onerror="this.src='${fallbackAvatar(hero.name)}'" alt="${hero.name}" /><div><h3 style="margin:0">${hero.name} <span class="badge">${hero.rarity}</span></h3><div class="muted">Nộ: ${hero.skill}</div></div></div>
+      <div class="stat-row"><span>Lv / ĐP / Sao</span><strong>Lv.${entry.level}/${cap} • Bậc ${entry.breakStep} • ★${entry.star} (${entry.shards}/${starCost})</strong></div>
+      <div class="stat-row"><span>Công / Máu / Thủ / Tốc</span><strong>${t.atk} / ${t.hp} / ${t.def} / ${t.spd}</strong></div>
+      <div class="stat-row"><span>Lực chiến / Set</span><strong class="${t.activeSet ? "set-ok" : ""}">${t.power} • ${t.activeSet || "Chưa kích hoạt"}</strong></div>
+      <div class="btns"><button class="small" onclick="levelUp()" ${entry.level >= cap || state.expItem < 15 ? "disabled" : ""}>+Lv</button><button class="small" onclick="breakthrough()" ${entry.level < cap || entry.breakStep >= 3 || state.breakStone < 10 ? "disabled" : ""}>Đột Phá</button><button class="small" onclick="starUp()" ${entry.star >= 5 || entry.shards < starCost ? "disabled" : ""}>+Sao</button></div>
+      <h4 style="margin:12px 0 6px">Vũ Khí Thần Binh</h4>
+      ${w ? `<div class="card weapon-box ${w.tier}" style="cursor:default"><span class="badge">${w.tier}</span> <strong>${w.name} +${w.plus} (★${w.star})</strong><div class="muted">+${weaponAtkValue(w, hero.id)} Công ${w.ownerId === hero.id ? "(Bản mệnh)" : "(Lệch -50%)"}</div><div class="${t.perkActive ? "perk-on" : "muted"}">${t.perkActive ? w.perk : "Cần đúng tướng"}</div><div class="btns"><button class="small" onclick="enhanceWeapon()" ${w.plus >= 10 || state.ore < oreCost ? "disabled" : ""}>Rèn (-${oreCost})</button><button class="small" onclick="awakenWeapon()" ${w.star >= 3 || !state.weaponBag.some(x => x.id === w.id) ? "disabled" : ""}>Thức Tỉnh</button><button class="small secondary" onclick="unequipWeapon()">Tháo</button></div></div>` : `<div class="card weapon-box" style="cursor:default"><div class="muted">Chưa trang bị vũ khí.</div></div>`}
+      <h4 style="margin:12px 0 6px">4 Ô Giáp</h4>
+      <div class="gear-slots">${Object.entries(SLOTS).map(([slot, label]) => {
+        const g = entry.gear[slot]; if (!g) return `<div class="card" style="cursor:default"><strong>${label}</strong><div class="muted">Trống</div></div>`;
+        const cost = (g.plus + 1) * 40;
+        return `<div class="card ${g.tier}" style="cursor:default"><span class="badge">${g.tier}</span> <strong>${label}</strong><div style="font-weight:700;margin-top:3px">${g.name} +${g.plus}</div><div class="muted">+${gearStatValue(g)} ${g.stat.toUpperCase()} • ${g.setTag}</div><div class="btns"><button class="small" onclick="enhanceEquipped('${slot}')" ${g.plus >= 10 || state.silver < cost ? "disabled" : ""}>+${cost} Bạc</button><button class="small secondary" onclick="unequipGear('${slot}')">Tháo</button></div></div>`;
+      }).join("")}</div>`;
+  }
+
+  document.getElementById("gearBag").innerHTML = state.gearBag.length ? state.gearBag.map(g => `<div class="card ${g.tier}" style="cursor:default"><span class="badge">${g.tier}</span> <strong>${SLOTS[g.slot]}</strong><div style="font-weight:700;margin-top:3px">${g.name} +${g.plus}</div><div class="muted">+${gearStatValue(g)} ${g.stat.toUpperCase()} • ${g.setTag}</div><div class="btns"><button class="small" onclick="equipGear('${g.uid}')" ${!selectedHeroId ? "disabled" : ""}>Mặc</button></div></div>`).join("") : `<p class="muted">Trống.</p>`;
+  document.getElementById("weaponBag").innerHTML = state.weaponBag.length ? state.weaponBag.map(w => `<div class="card weapon-box ${w.tier}" style="cursor:default"><span class="badge">${w.tier}</span> <strong>+${w.plus} • ★${w.star}</strong><div style="font-weight:700;margin-top:3px">${w.name}</div><div class="btns"><button class="small" onclick="equipWeapon('${w.uid}')" ${!selectedHeroId ? "disabled" : ""}>Mặc</button></div></div>`).join("") : `<p class="muted">Trống.</p>`;
+}
+renderAll();
+</script>
+</body>
+</html>
