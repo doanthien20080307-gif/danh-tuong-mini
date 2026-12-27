@@ -1,1 +1,79 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Danh Tướng 3Q Chibi — Gacha, Trang Bị &amp; Vũ Khí</title>
+  <style>
+    :root {
+      --bg: #0f131a; --panel: #18202c; --card: #222d3d; --text: #eef3f8; --muted: #9fb0c3;
+      --SSR: #ff4d4d; --SR: #f59e0b; --R: #a855f7; --gold: #facc15; --ok: #22c55e; --cyan: #38bdf8;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+    .wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 16px; }
+    .topbar, .gacha-box, .panel { background: var(--panel); border-radius: 12px; padding: 16px; }
+    .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 14px 18px; }
+    .resources { display: flex; gap: 12px; flex-wrap: wrap; font-weight: 600; align-items: center; }
+    button { cursor: pointer; border: none; border-radius: 8px; padding: 8px 12px; font-weight: 700; color: #0e131a; background: var(--gold); }
+    button.secondary { background: #334155; color: var(--text); }
+    button.small { padding: 5px 9px; font-size: 12px; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .track-wrap { position: relative; overflow: hidden; border: 2px solid #334155; border-radius: 10px; background: #0b0f15; height: 126px; }
+    .marker { position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; background: #ef4444; transform: translateX(-50%); z-index: 3; }
+    .track { display: flex; gap: 10px; padding: 12px; will-change: transform; }
+    .slot { min-width: 136px; height: 98px; border-radius: 8px; background: var(--card); border: 2px solid #475569; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px; text-align: center; gap: 4px; }
+    .slot.SSR, .SSR { border-color: var(--SSR); }
+    .slot.SR, .SR { border-color: var(--SR); }
+    .slot.R, .R { border-color: var(--R); }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+    .grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 16px; }
+    @media (max-width: 940px) { .grid { grid-template-columns: 1fr; } }
+    .roster, .gear-slots, .bag { display: grid; gap: 10px; }
+    .roster { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); }
+    .gear-slots { grid-template-columns: repeat(2, 1fr); }
+    .bag { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); max-height: 260px; overflow: auto; }
+    .card { background: var(--card); border-radius: 10px; padding: 10px; border: 2px solid #475569; cursor: pointer; }
+    .card.weapon-box { border-color: var(--cyan); background: #19293b; }
+    .card.active { outline: 2px solid var(--cyan); }
+    .avatar { width: 100%; height: 96px; object-fit: cover; border-radius: 8px; background: #0f172a; margin-bottom: 6px; display: block; }
+    .avatar-sm { width: 42px; height: 42px; object-fit: cover; border-radius: 6px; background: #0f172a; }
+    .hero-head { display: flex; gap: 12px; align-items: center; }
+    .hero-head img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; background: #0f172a; }
+    .badge { font-size: 11px; padding: 2px 6px; border-radius: 5px; font-weight: 800; display: inline-block; }
+    .SSR .badge { background: var(--SSR); color: #fff; }
+    .SR .badge { background: var(--SR); color: #111; }
+    .R .badge { background: var(--R); color: #fff; }
+    .stat-row { display: flex; justify-content: space-between; margin: 5px 0; font-size: 14px; }
+    .btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .muted { color: var(--muted); font-size: 12.5px; }
+    .set-ok { color: var(--ok); font-weight: 700; }
+    .perk-on { color: var(--gold); font-weight: 700; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div>
+      <strong>Danh Tướng 3Q Chibi — Trang Bị &amp; Vũ Khí Thần Binh</strong>
+      <div class="muted" id="pityText">Pity SSR: 0 / 50</div>
+    </div>
+    <div class="resources">
+      <span>Vé: <span id="tickets">28</span></span>
+      <span>EXP: <span id="expItem">150</span></span>
+      <span>Đá ĐP: <span id="breakStone">30</span></span>
+      <span>Bạc: <span id="silver">800</span></span>
+      <span>Tinh Thạch: <span id="ore">120</span></span>
+      <button class="secondary" onclick="resetSave()">Reset</button>
+    </div>
+  </div>
 
+  <div class="gacha-box">
+    <div class="track-wrap">
+      <div class="marker"></div>
+      <div class="track" id="track"></div>
+    </div>
+    <div class="actions">
+      <button id="pull1Btn" onclick="pullGacha(1)">Quay Tướng x1</button>
+      <button id="pull10Btn" onclick="pullGacha(10)">Quay Tướng x10</button>
+      <button
